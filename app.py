@@ -1267,6 +1267,10 @@ def pdf_desde_resultado(empresa_id, fila):
             'cae':     _str_cae(row.get('cae', '')),
             'vto_cae': _str_cae(row.get('vto_cae', '')),
         }
+        descripcion_custom = request.args.get('descripcion', '').strip()
+        if descripcion_custom:
+            registro['descripcion'] = descripcion_custom
+
         cliente    = _get_cliente(empresa_id, registro.get('doc_nro', ''))
         forma_pago = str(row.get('forma_pago', '') or '').strip()
 

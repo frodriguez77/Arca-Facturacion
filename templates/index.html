@@ -299,6 +299,29 @@
   </div>
 </div>
 
+<!-- Modal Concepto PDF -->
+<div class="modal fade" id="modal-pdf" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-danger-subtle">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Imprimir comprobante</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label for="pdf-descripcion" class="form-label fw-semibold">Concepto de facturación</label>
+        <input type="text" class="form-control" id="pdf-descripcion">
+        <div class="form-text">Predeterminado: Honorarios profesionales</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btn-confirmar-pdf">
+          <i class="bi bi-file-earmark-pdf"></i> Generar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Registrar Factura Manualmente -->
 <div class="modal fade" id="modal-manual" tabindex="-1">
   <div class="modal-dialog modal-lg">
@@ -664,24 +687,46 @@ document.getElementById('btn-ver-resultados')?.addEventListener('click', () => {
 });
 
 // --- PDF por factura aprobada -----------------------------------------------
-async function imprimirPDF(idx) {
+const _CONCEPTO_NOM = {1:'Productos', 2:'Honorarios profesionales', 3:'Productos y Servicios'};
+let _pdfPendienteIdx = null;
+
+function imprimirPDF(idx) {
+  _pdfPendienteIdx = idx;
+  const resultado = resultadosData[idx];
+  const filaIdx   = resultado.fila - 2;
+  const registro  = registrosData[filaIdx];
+  const concepto  = registro ? parseInt(registro.concepto || 2) : 2;
+  const defDesc   = _CONCEPTO_NOM[concepto] || 'Honorarios profesionales';
+  document.getElementById('pdf-descripcion').value = defDesc;
+  new bootstrap.Modal(document.getElementById('modal-pdf')).show();
+}
+
+document.getElementById('btn-confirmar-pdf').addEventListener('click', async () => {
+  const idx       = _pdfPendienteIdx;
+  const descrip   = document.getElementById('pdf-descripcion').value.trim();
   const resultado = resultadosData[idx];
   const filaIdx   = resultado.fila - 2;
   const registro  = registrosData[filaIdx];
 
-  // Si tenemos los datos en memoria los usamos; si no, leemos desde el Excel guardado
+  bootstrap.Modal.getInstance(document.getElementById('modal-pdf')).hide();
+
   if (!registro) {
-    window.open(`/pdf/${empresaActual.id}/${resultado.fila}?mes=${mesActual}`, '_blank');
+    const params = new URLSearchParams({mes: mesActual});
+    if (descrip) params.set('descripcion', descrip);
+    window.open(`/pdf/${empresaActual.id}/${resultado.fila}?${params}`, '_blank');
     return;
   }
 
   try {
+    const regConDesc = {...registro};
+    if (descrip) regConDesc.descripcion = descrip;
+
     const resp = await fetch('/imprimir', {
       method:  'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         empresa_id: empresaActual.id,
-        registro,
+        registro: regConDesc,
         resultado,
       }),
     });
@@ -698,7 +743,7 @@ async function imprimirPDF(idx) {
   } catch (e) {
     alert('Error: ' + e);
   }
-}
+});
 
 // --- Nota de Crédito / Débito -----------------------------------------------
 let asociadoPendiente = null;
