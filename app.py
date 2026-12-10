@@ -1,6 +1,7 @@
 import functools
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -2616,10 +2617,15 @@ def _leer_registros_reporte(empresa_id: str, desde: str, hasta: str,
                 razon = str(row.get('razon_social', ''))
                 if cliente and cliente.lower() not in razon.lower():
                     continue
-                t = int(row.get('tipo_cbte', 0))
+                def _sf(v):
+                    f = float(v) if v is not None else 0.0
+                    return 0.0 if math.isnan(f) else f
+
+                t = int(_sf(row.get('tipo_cbte', 0)))
                 grupo = _tipo_grupo(t)
                 if tipo and grupo != tipo:
                     continue
+
                 registros.append({
                     'mes':          mes,
                     'fila':         int(idx) + 2,
@@ -2627,14 +2633,14 @@ def _leer_registros_reporte(empresa_id: str, desde: str, hasta: str,
                     'fecha':        str(row.get('fecha', ''))[:10],
                     'razon_social': razon,
                     'doc_nro':      str(row.get('doc_nro', '')).split('.')[0].strip(),
-                    'punto_venta':  int(row.get('punto_venta', 0)),
-                    'nro_cbte':     int(row.get('nro_cbte', 0)),
+                    'punto_venta':  int(_sf(row.get('punto_venta', 0))),
+                    'nro_cbte':     int(_sf(row.get('nro_cbte', 0))),
                     'tipo_cbte':    t,
                     'tipo_nombre':  TIPO_NOMBRE.get(t, f'Tipo {t}'),
                     'tipo_grupo':   grupo,
-                    'imp_neto':     float(row.get('imp_neto', 0)),
-                    'imp_iva':      float(row.get('imp_iva', 0)),
-                    'imp_total':    float(row.get('imp_total', 0)),
+                    'imp_neto':     _sf(row.get('imp_neto', 0)),
+                    'imp_iva':      _sf(row.get('imp_iva', 0)),
+                    'imp_total':    _sf(row.get('imp_total', 0)),
                     'cae':          cae,
                     'vto_cae':      _str_cae(row.get('vto_cae', '')),
                 })
