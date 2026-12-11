@@ -2971,15 +2971,27 @@ def api_importar_afip():
                     for ci, h in enumerate(EXCEL_HEADERS, 1):
                         ws_dest.cell(1, ci, h)
 
+                # Mapear columnas por nombre para no depender de la posición
+                dest_hdrs = {
+                    str(ws_dest.cell(1, c).value or '').strip().lower(): c
+                    for c in range(1, ws_dest.max_column + 1)
+                }
+                vals_map = {
+                    'punto_venta': punto_venta, 'tipo_cbte': tipo_cbte,
+                    'concepto': 1, 'doc_tipo': doc_tipo, 'doc_nro': doc_nro,
+                    'razon_social': razon_social, 'fecha': fecha_str,
+                    'imp_neto': imp_neto, 'alicuota': alicuota,
+                    'imp_iva': imp_iva, 'imp_total': imp_total,
+                    'nro_cbte': nro_cbte, 'resultado': 'APROBADO',
+                    'cae': cae, 'vto_cae': vto_cae,
+                    'observaciones': 'Importado de AFIP',
+                }
                 verde = PatternFill(fill_type='solid', fgColor='C6EFCE')
-                vals  = [
-                    punto_venta, tipo_cbte, 1, doc_tipo, doc_nro,
-                    razon_social, fecha_str, imp_neto, alicuota, imp_iva, imp_total,
-                    nro_cbte, 'APROBADO', cae, vto_cae, 'Importado de AFIP',
-                ]
                 new_row = ws_dest.max_row + 1
-                for ci, v in enumerate(vals, 1):
-                    ws_dest.cell(new_row, ci, v).fill = verde
+                for key, val in vals_map.items():
+                    col = dest_hdrs.get(key)
+                    if col:
+                        ws_dest.cell(new_row, col, val).fill = verde
 
                 wb_dest.save(dest_path)
                 importados += 1
